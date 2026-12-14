@@ -1,0 +1,52 @@
+# Act 4 opens on this run: "PR B is merged and deploying."
+# The deploy is simulated; the demo traffic generator (npm run traffic) stands in for
+# production. If the DD_API_KEY secret is set, the deploy is marked in Datadog.
+name: Deploy checkout-api
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to production (demo)
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DD_API_KEY: ${{ secrets.DD_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build and verify
+        run: npm run typecheck && npm test
+      - name: Roll out to production
+        run: |
+          echo "Rolling out checkout-api ${GITHUB_SHA::7} to production"
+          for pct in 10 50 100; do
+            echo "  traffic on new version: ${pct}%"
+            sleep 5
+          done
+          echo "Rollout complete"
+      - name: Mark deployment in Datadog
+        env:
+          DD_SITE: ${{ vars.DD_SITE || 'datadoghq.com' }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'manual deploy' }}
+        if: env.DD_API_KEY != ''
+        run: |
+          VERSION="${GITHUB_SHA::7}"
+          jq -n --arg v "$VERSION" --arg msg "$COMMIT_MESSAGE" '{
+            title: ("Deployed checkout-api " + $v),
+            text: $msg,
+            tags: ["service:checkout-api", "env:demo", ("version:" + $v)],
+            alert_type: "info"
+          }' | curl -sS -X POST "https://api.${DD_SITE}/api/v1/events" \
+                 -H "Content-Type: application/json" -H "DD-API-KEY: ${DD_API_KEY}" -d @-

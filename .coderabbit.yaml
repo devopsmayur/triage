@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit config for the Triage demo.
+# Approval policy "People for higher-risk changes": CodeRabbit may approve only at
+# Minimal or Low Merge Risk; anything riskier needs people.
+reviews:
+  profile: chill
+  high_level_summary: true
+  auto_approvals:
+    enabled: true
+    max_merge_risk: low
+  merge_risk_instructions: |
+    Anything under src/payments/ is high risk: it moves money, talks to the payment
+    provider and handles card tokens and API keys. Retry, timeout and error-handling
+    changes there are high risk even when small. Changes to authentication, logging of
+    request data, and database migrations are also high risk.
+    Test-only changes and documentation changes are low risk.
+  path_instructions:
+    - path: "src/payments/**"
+      instructions: |
+        Payment code. Check that card tokens, API keys and Authorization headers are never
+        logged or returned to clients. Check that declines (HTTP 402) are treated as a
+        business outcome and never retried, and that retries reuse the idempotency key.
+    - path: "test/**"
+      instructions: |
+        Tests. Focus on whether assertions actually prove the behaviour the test name claims.

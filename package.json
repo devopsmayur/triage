@@ -1,0 +1,24 @@
+{
+  "name": "checkout-api",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Demo checkout service for the CodeRabbit Triage demo",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "traffic": "tsx scripts/traffic.ts",
+    "incident:on": "tsx scripts/flags.ts incident on",
+    "incident:off": "tsx scripts/flags.ts incident off",
+    "incident:status": "tsx scripts/flags.ts status"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
